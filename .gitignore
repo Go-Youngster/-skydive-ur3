@@ -1,0 +1,21 @@
+# 本机设置：机器人 IP、相机序列号、录制路径
+config/settings.json
+config/*.tmp
+
+# 录制数据、导出数据、视频
+data/
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 系统
+.DS_Store

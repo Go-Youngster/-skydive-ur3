@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UR3 控制台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">UR3 控制台 <span class="brand-sub">CB3 · TCP</span></div>
+  <div class="pills">
+    <span class="pill" id="pill-rec" hidden><i></i>REC</span>
+    <span class="pill" id="pill-server"><i></i>服务器</span>
+    <span class="pill" id="pill-robot"><i></i>机械臂 未连接</span>
+    <span class="pill" id="pill-ctrl"><i></i>控制 —</span>
+    <span class="pill" id="pill-safety"><i></i>安全 —</span>
+    <span class="pill" id="pill-gripper"><i></i>夹爪 —</span>
+    <span class="pill" id="pill-cams"><i></i>相机 0/3</span>
+  </div>
+  <button class="estop" id="btn-stop" title="停止所有运动（空格 / Esc）">■ 停止</button>
+</header>
+
+<main class="layout">
+  <section class="views" id="views">
+    <div class="tile tile-3d" id="tile-3d">
+      <div class="tile-head">
+        <span class="dot on"></span>
+        <span class="tile-title">3D 视图</span>
+        <span class="tile-meta">UR3 · DH 骨架</span>
+        <div class="tile-actions">
+          <button class="icon-btn" id="btn-3d-trail" title="清除轨迹">⌫</button>
+          <button class="icon-btn" id="btn-3d-reset" title="重置视角">⟲</button>
+          <button class="icon-btn" id="tile-3d-max" data-max title="放大 / 还原">⤢</button>
+        </div>
+      </div>
+      <div class="tile-body">
+        <canvas id="canvas-3d" data-name="3D 视图"></canvas>
+        <div class="hint-3d">左键拖动旋转 · 右键拖动平移 · 滚轮缩放</div>
+        <div class="empty-3d" id="empty-3d">连接机械臂后显示实时姿态</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card" id="card-robot">
+      <div class="card-head">
+        <h3>机械臂连接 <small>UR3 · CB3</small></h3>
+        <span class="badge" id="robot-badge">未连接</span>
+      </div>
+      <div class="row">
+        <input id="robot-ip" class="grow" placeholder="机械臂 IP，例如 192.168.1.10" spellcheck="false" autocomplete="off">
+        <button class="btn primary" id="btn-connect">连接</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="chk-sim"> 模拟模式（无硬件，用于熟悉操作）</label>
+      <div class="row wrap" id="dash-row" hidden>
+        <button class="btn small" data-dash="power_on">上电</button>
+        <button class="btn small" data-dash="brake_release">释放刹车</button>
+        <button class="btn small" data-dash="unlock_protective_stop">解除保护停止</button>
+        <button class="btn small" data-dash="close_safety_popup">关闭弹窗</button>
+        <button class="btn small accent" id="btn-enable-ctrl">启用控制</button>
+      </div>
+      <div class="msg" id="robot-msg"></div>
+    </section>
+
+    <section class="card" id="card-jog">
+      <div class="card-head">
+        <h3>TCP 控制</h3>
+        <div class="seg" id="seg-frame" title="运动参考坐标系">
+          <button data-v="base">基座</button><button data-v="tool">工具</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="seg" id="seg-mode">
+          <button data-v="cont" title="按住拖动，松开即停">连续</button><button data-v="step" title="每次点击移动固定距离">步进</button>
+        </div>
+        <div class="seg small" id="seg-step" title="步长（平移 / 旋转）"></div>
+      </div>
+      <div class="speed-row" data-ctl="speed" data-name="速度">
+        <span class="lbl">速度</span>
+        <input type="range" id="speed" min="1" max="100" title="滚轮可微调">
+        <span class="val" id="speed-val"></span>
+      </div>
+      <div class="speed-sub" id="speed-sub"></div>
+      <div class="jog-grid">
+        <div class="jog-block">
+          <div class="jog-label">平移</div>
+          <div class="jog-pair">
+            <div class="pad" id="pad-xy" data-name="平移方向盘（X/Y）">
+              <div class="pad-cross"></div><div class="pad-knob"></div>
+              <span class="pad-lbl t"></span><span class="pad-lbl r"></span><span class="pad-lbl b"></span><span class="pad-lbl l"></span>
+            </div>
+            <div class="vslider" id="sl-z" data-name="Z 滑条">
+              <div class="vs-mid"></div><div class="vs-knob"></div>
+              <span class="vs-lbl t">+Z</span><span class="vs-lbl b">−Z</span>
+            </div>
+          </div>
+        </div>
+        <div class="jog-block">
+          <div class="jog-label">旋转</div>
+          <div class="jog-pair">
+            <div class="pad rot" id="pad-r" data-name="旋转方向盘（Rx/Ry）">
+              <div class="pad-cross"></div><div class="pad-knob"></div>
+              <span class="pad-lbl t"></span><span class="pad-lbl r"></span><span class="pad-lbl b"></span><span class="pad-lbl l"></span>
+            </div>
+            <div class="vslider rot" id="sl-rz" data-name="Rz 滑条">
+              <div class="vs-mid"></div><div class="vs-knob"></div>
+              <span class="vs-lbl t">+Rz</span><span class="vs-lbl b">−Rz</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="chk-lock"> 锁定单轴</label>
+        <button class="btn ghost small" id="btn-rot-pad" title="把摇杆方向旋转 90°，对齐你看机械臂的方向">↻ 摇杆方向</button>
+        <button class="btn small grow" id="btn-freedrive" title="示教模式：可以用手直接推动机械臂">自由拖动</button>
+      </div>
+      <div class="jog-blocker" id="jog-blocker">TCP 控制未启用</div>
+    </section>
+
+    <section class="card" id="card-gripper">
+      <div class="card-head">
+        <h3>夹爪 <small>Robotiq · 经 UR 控制器</small></h3>
+        <span class="badge" id="grip-badge">未连接</span>
+      </div>
+      <div class="row">
+        <button class="btn big grow" id="btn-grip-open">张开</button>
+        <button class="btn big grow" id="btn-grip-close">闭合</button>
+      </div>
+      <div class="grip-slider" data-ctl="grip-pos" data-name="夹爪开合" title="拖动或滚轮调节开合（0 张开 · 100 闭合）">
+        <div class="grip-actual" id="grip-actual"></div>
+        <input type="range" id="grip-pos" min="0" max="100" value="0">
+      </div>
+      <div class="row small-sliders">
+        <span class="lbl">速度</span><input type="range" id="grip-speed" min="1" max="100" data-name="夹爪速度"><span class="val" id="grip-speed-val"></span>
+        <span class="lbl">力</span><input type="range" id="grip-force" min="0" max="100" data-name="夹爪力"><span class="val" id="grip-force-val"></span>
+      </div>
+      <div class="row">
+        <span class="muted grow" id="grip-info">—</span>
+        <button class="btn small" id="btn-grip-act" hidden>激活夹爪</button>
+      </div>
+    </section>
+
+    <section class="card" id="card-rec">
+      <div class="card-head">
+        <h3>数据录制 <small>人 ↔ 界面 ↔ 机器人</small></h3>
+        <span class="badge" id="rec-badge">空闲</span>
+      </div>
+      <div class="rec-sec" id="rec-idle">
+        <div class="row">
+          <input id="rec-task" class="grow" placeholder="任务描述，例如：把红色方块放进蓝色盒子" spellcheck="false" autocomplete="off">
+          <select id="rec-recent" title="从最近的任务里选"><option value="">最近 ▾</option></select>
+        </div>
+        <div class="rec-checks" id="rec-checks"></div>
+        <div class="row">
+          <button class="btn small" id="btn-rec-screen" title="录下这个页面（选择“此标签页”），用于导出界面操作数据">授权录屏</button>
+          <button class="btn primary grow" id="btn-rec-start">● 开始录制</button>
+        </div>
+      </div>
+      <div class="rec-sec" id="rec-live" hidden>
+        <div class="rec-head">
+          <span class="rec-dot"></span><b class="rec-time" id="rec-time">00:00</b><span class="muted" id="rec-max"></span>
+          <span class="rec-task grow" id="rec-live-task"></span>
+          <button class="btn small" id="btn-rec-screen2" hidden>授权录屏</button>
+        </div>
+        <div class="set-title">子步骤 <span class="hint">点一下开始，再点一下结束；右键删除</span></div>
+        <div class="chips" id="rec-subtasks"></div>
+        <div class="set-title">插话 / 指令 <span class="hint">操作过程中你对“操作者”说的话</span></div>
+        <div class="row">
+          <input id="rec-say" class="grow" placeholder="输入后回车，或点下面的常用语" spellcheck="false" autocomplete="off">
+          <button class="btn small" id="btn-rec-say">记录</button>
+        </div>
+        <div class="chips" id="rec-phrases"></div>
+        <div class="rec-says" id="rec-says"></div>
+        <div class="rec-stats" id="rec-stats"></div>
+        <div class="row">
+          <button class="btn grow okay" id="btn-rec-ok">✓ 成功</button>
+          <button class="btn grow" id="btn-rec-fail">✗ 失败</button>
+          <button class="btn ghost danger" id="btn-rec-discard">丢弃</button>
+        </div>
+      </div>
+      <div class="msg" id="rec-msg"></div>
+      <details id="rec-list-box">
+        <summary>已录制 <span id="rec-count"></span></summary>
+        <div class="rec-list" id="rec-list"></div>
+        <div class="hint">点结果标签可在成功 / 失败之间切换。导出训练数据：<code>uv run ur3-data export --out 目录</code></div>
+      </details>
+    </section>
+
+    <section class="card" id="card-state">
+      <div class="card-head"><h3>状态</h3><span class="badge" id="st-motion">静止</span></div>
+      <div class="kv">
+        <span>机器人</span><b id="st-mode">—</b>
+        <span>安全</span><b id="st-safety">—</b>
+        <span>速度比例</span><b id="st-scale">—</b>
+        <span>TCP 速度</span><b id="st-speed">—</b>
+      </div>
+      <div class="num-grid" id="st-tcp"></div>
+      <div class="num-grid" id="st-rot"></div>
+      <div class="num-grid joints" id="st-joints"></div>
+    </section>
+
+    <section class="card" id="card-poses">
+      <div class="card-head"><h3>位姿库</h3><button class="btn small" id="btn-pose-add">＋ 记录当前位姿</button></div>
+      <div class="pose-list" id="pose-list"></div>
+      <div class="hint">按住“前往”在关节空间移动，松开立即停止；双击名称可改名。</div>
+    </section>
+
+    <details class="card" id="card-settings">
+      <summary id="settings-toggle" data-name="设置"><h3>设置</h3></summary>
+      <div class="set-title">工作空间软限位（TCP，基座系，米）</div>
+      <label class="chk"><input type="checkbox" id="ws-enabled"> 启用</label>
+      <div class="ws-grid">
+        <span>X</span><input type="number" step="0.01" data-ws="x0"><input type="number" step="0.01" data-ws="x1">
+        <span>Y</span><input type="number" step="0.01" data-ws="y0"><input type="number" step="0.01" data-ws="y1">
+        <span>Z</span><input type="number" step="0.01" data-ws="z0"><input type="number" step="0.01" data-ws="z1">
+      </div>
+      <div class="row">
+        <button class="btn small" id="btn-zmin">Z 下限 = 当前高度</button>
+        <button class="btn small primary" id="btn-ws-save">保存限位</button>
+      </div>
+      <div class="set-title">运动参数</div>
+      <div class="mo-grid">
+        <span>最大线速度 m/s</span><input type="number" step="0.01" data-mo="max_lin_speed">
+        <span>最大角速度 rad/s</span><input type="number" step="0.05" data-mo="max_ang_speed">
+        <span>点动加速度 m/s²</span><input type="number" step="0.1" data-mo="lin_acc">
+        <span>松开减速度 m/s²</span><input type="number" step="0.1" data-mo="stop_acc">
+        <span>前往关节速度 rad/s</span><input type="number" step="0.1" data-mo="joint_speed">
+      </div>
+      <div class="row"><button class="btn small primary" id="btn-mo-save">保存运动参数</button></div>
+    </details>
+  </aside>
+</main>
+
+<div id="toasts"></div>
+
+<template id="tpl-cam">
+  <div class="tile cam">
+    <div class="tile-head">
+      <span class="dot"></span>
+      <span class="tile-title"></span>
+      <span class="tile-meta"></span>
+      <div class="tile-actions">
+        <div class="seg small seg-view" hidden><button data-view="color">RGB</button><button data-view="depth">深度</button></div>
+        <button class="icon-btn" data-cfg title="相机设置">⚙</button>
+        <button class="icon-btn" data-max title="放大 / 还原（也可双击画面）">⤢</button>
+      </div>
+    </div>
+    <div class="tile-body">
+      <img class="stream" alt="">
+      <div class="placeholder">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <div class="ph-text">未配置相机</div>
+        <button class="btn primary" data-open-cfg>选择设备</button>
+      </div>
+      <div class="status-overlay"></div>
+      <div class="cam-cfg" hidden>
+        <div class="cfg-row"><label>设备</label><select data-k="device"></select><button class="icon-btn" data-scan title="重新扫描设备">↻</button></div>
+        <div class="cfg-row"><label>分辨率</label><select data-k="res"></select><label>帧率</label><select data-k="fps"></select></div>
+        <div class="cfg-row"><label>深度</label><label class="chk"><input type="checkbox" data-k="depth"> 开启</label><label>显示范围</label><select data-k="depth_max"></select></div>
+        <div class="cfg-hint"></div>
+        <div class="cfg-row end"><button class="btn small" data-close>完成</button></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script src="/static/robot3d.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

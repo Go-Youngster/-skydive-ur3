@@ -1,0 +1,28 @@
+[project]
+name = "ur3-console"
+version = "0.1.0"
+description = "UR3 (CB3) 鼠标 TCP 控制 + 三路 RealSense 可视化控制台"
+license = "MIT"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "numpy>=1.24",
+    "opencv-python-headless>=4.8",
+    "ur-rtde>=1.5.8",
+    "pyrealsense2>=2.54; sys_platform != 'darwin'",
+    # 2.56.5 在 macOS 27 上打开 D435i 时段错误（IMU 的 HID 驱动），先锁定 2.54.2
+    "pyrealsense2-macosx==2.54.2; sys_platform == 'darwin'",
+    "av>=17.1.0",
+]
+
+[project.scripts]
+ur3-console = "ur3_console.__main__:main"
+ur3-data = "ur3_console.datatool:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ur3_console"]
